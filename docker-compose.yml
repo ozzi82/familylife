@@ -1,0 +1,42 @@
+# Coolify "Docker Compose" deployment (ADR-0008). STAGING ONLY, synthetic data only.
+# Postgres is a separate Coolify resource so it gets its own backups.
+services:
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_OWNER_URL: ${DATABASE_OWNER_URL}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+    restart: 'no'
+    exclude_from_hc: true
+
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      SAFETY_MODE: non_production
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL}
+      SAFETY_MODE: non_production
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped

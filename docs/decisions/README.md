@@ -10,3 +10,5 @@ Format: one file per decision, `NNNN-title.md`, with Status (Proposed / Accepted
 | [0004](0004-usda-bulk-import.md) | Import USDA FDC datasets instead of runtime API calls | Proposed |
 | [0005](0005-postgres-job-queue.md) | Postgres-backed background job queue | Proposed |
 | [0006](0006-batch-fraction-portions.md) | Portions as batch fractions with estimated grams | Proposed |
+| [0007](0007-dependency-versions.md) | Dependency versions for the Milestone 1 scaffold | Proposed |
+| [0008](0008-coolify-staging.md) | Container deployment to Coolify (staging only) | Proposed |

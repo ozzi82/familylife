@@ -1,0 +1,8 @@
+{
+  "name": "NourishFamily (working name)",
+  "short_name": "NourishFamily",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfaf7",
+  "theme_color": "#2f6f4f"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@familylife/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "pg-boss": "12.41.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
