@@ -27,8 +27,15 @@ export type MedicalRestrictionKind = z.infer<typeof MedicalRestrictionKind>;
 export const AgeBand = z.enum(['0-1', '1-3', '4-8', '9-13', '14-17']);
 export type AgeBand = z.infer<typeof AgeBand>;
 
+/**
+ * A preference exclusion (for example vegetarian, "no mushrooms"). It is checked through the
+ * ingredient graph against reviewed canonical ingredient IDs and categories only; an exclusion
+ * with neither cannot be checked and blocks (EXC_UNRESOLVED). Free text is never matched.
+ */
 export const IngredientExclusion = z.object({
   label: z.string().min(1),
+  canonicalIds: z.array(z.string().min(1)).default([]),
+  categories: z.array(z.string().min(1)).default([]),
 });
 export type IngredientExclusion = z.infer<typeof IngredientExclusion>;
 
