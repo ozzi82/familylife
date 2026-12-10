@@ -11,6 +11,8 @@ import postgres from 'postgres';
 import * as schema from './all-schema';
 import type { Database } from './client';
 
+const MIGRATION_LOCK_KEY = 7_340_021;
+
 export interface TestDatabase {
   /** Superuser connection to the test database (bypasses RLS; use for seeding and checks). */
   owner: postgres.Sql;
@@ -29,7 +31,14 @@ export async function createTestDatabase(adminUrl: string, prefix: string): Prom
   url.pathname = `/${name}`;
   const owner = postgres(url.toString(), { max: 1, onnotice: () => undefined });
   const db = drizzle(owner, { schema });
-  await migrate(db, { migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)) });
+  // Roles are cluster-wide: parallel test files migrating fresh databases would race on
+  // CREATE ROLE. Serialize migrations with an advisory lock held on the shared admin database.
+  await admin`select pg_advisory_lock(${MIGRATION_LOCK_KEY})`;
+  try {
+    await migrate(db, { migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)) });
+  } finally {
+    await admin`select pg_advisory_unlock(${MIGRATION_LOCK_KEY})`;
+  }
   return {
     owner,
     db,
