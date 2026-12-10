@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { AccountBar } from '@/components/AccountBar';
 import { TabNav } from '@/components/TabNav';
 import './globals.css';
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <p className="demo-banner" role="note" data-testid="demo-banner">
           Demo — synthetic data only. Not for real meal, allergy or health decisions.
         </p>
+        <AccountBar />
         <main id="main">{children}</main>
         <TabNav />
       </body>

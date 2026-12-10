@@ -8,3 +8,4 @@ export {
   type UserTransaction,
   type VerifiedClaims,
 } from './client';
+export * from './households';

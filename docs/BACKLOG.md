@@ -228,3 +228,17 @@ These items mostly produce evidence for [RELEASE_GATES.md](safety/RELEASE_GATES.
 ## Not in the MVP backlog
 
 Retailer checkout or ordering; medical, wearable or EHR integrations; native mobile apps; allergy-aware automation and its deferred infrastructure (product formulations, cross-contact evidence ingestion, recall feeds); weight projections; payment processing during the free beta (AS-27).
+
+## Progress log
+
+### 2026-12-10: onboarding slice with local stand-in sign-in
+
+Done (with tests): household creation with owner membership (M1-15 part), dependent child profiles with guardian (M1-18 part), screening data model and flows with versions and audit events (M1-24, M1-25 for self and guardian), eligibility state on the Family tab with per-diner reasons shown only to the person concerned or the guardian (M1-27, Family tab only), demo notice acknowledgement as a versioned consent (M1-21 part). Guardian policy fix in migration 0002.
+
+Not done: Supabase Auth (M1-13), MFA and rate limits (M1-14), invitations (M1-16), adult profile and preference editing (M1-17), IDOR sweep (M1-20), health profile and sharing (M1-22, M1-23, M1-28), seed command (M1-29), export and delete (M1-30, M1-31), the full two-adult onboarding e2e (M1-32, needs invitations), removal of members or children (needed for E7 change tracking).
+
+## Ideas for after the MVP (not scheduled)
+
+- Family planner: shared family calendar for meals, chores and appointments, building on household task ownership.
+- Calendar connection (Google, Microsoft), read-only, to show appointments next to meals.
+- AI detection of appointments, reminders and urgent items from Gmail or Outlook. Needs its own decision: Gmail read access is a Google "restricted" scope with a yearly third-party security assessment; inbox content is highly sensitive and untrusted (prompt injection); counsel and security review required first.

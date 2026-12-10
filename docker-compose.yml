@@ -19,6 +19,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
       SAFETY_MODE: non_production
+      # Pinned: the local stand-in sign-in must never run in a deployed container.
+      AUTH_PROVIDER: supabase
     depends_on:
       migrate:
         condition: service_completed_successfully

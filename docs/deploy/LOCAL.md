@@ -16,6 +16,16 @@ on port 5433, separate from any PostgreSQL server already installed on the machi
 If PowerShell blocks the script, run it once with
 `powershell -ExecutionPolicy Bypass -File .\scripts\local.ps1 web`.
 
+## Signing in locally
+
+`.env.local` sets `AUTH_PROVIDER=local_stub` and a generated `LOCAL_AUTH_SECRET`, which turns on a
+development-only sign-in at http://localhost:3000/sign-in: pick a made-up demo person (Alex,
+Blair, Casey) or start as a new one. There are no passwords. It is refused unless
+`SAFETY_MODE=non_production`, and deployed containers pin `AUTH_PROVIDER=supabase`. Restart the
+app after changing `.env.local`.
+
+Browser tests: `pnpm test:e2e` builds the app and runs it on port 3100 against the local database.
+
 ## One-time setup (already done on the founder's PC, 2026-12-09)
 
 1. Node 22.12+ and `corepack enable`, then `pnpm install`.

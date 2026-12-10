@@ -27,6 +27,8 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_OWNER_URL: postgres://postgres:postgres@localhost:5432/familylife_test
+      # Disposable CI server: the RLS and household integration tests create and drop their own databases.
+      TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -39,10 +41,28 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - name: Apply migrations to a fresh database
-        run: pnpm --filter @familylife/database db:migrate
+      - name: Generate throwaway credentials for this run
+        run: |
+          app_pw=$(openssl rand -hex 24)
+          worker_pw=$(openssl rand -hex 24)
+          session_secret=$(openssl rand -hex 32)
+          echo "::add-mask::$app_pw"
+          echo "::add-mask::$worker_pw"
+          echo "::add-mask::$session_secret"
+          {
+            echo "APP_DB_PASSWORD=$app_pw"
+            echo "WORKER_DB_PASSWORD=$worker_pw"
+            echo "DATABASE_URL=postgres://familylife_app:$app_pw@localhost:5432/familylife_test"
+            echo "LOCAL_AUTH_SECRET=$session_secret"
+          } >> "$GITHUB_ENV"
+      - name: Apply migrations and create runtime logins on a fresh database
+        run: pnpm --filter @familylife/database db:deploy
       - run: pnpm --filter @familylife/web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - name: End-to-end tests (local stand-in sign-in, synthetic data)
+        run: pnpm test:e2e
+        env:
+          AUTH_PROVIDER: local_stub
+          SAFETY_MODE: non_production
       - name: Dependency audit
         run: pnpm audit --audit-level high
 

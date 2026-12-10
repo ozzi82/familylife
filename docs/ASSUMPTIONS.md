@@ -36,6 +36,10 @@ Reversible defaults chosen so work can continue. Each needs confirmation by the 
 | AS-30 | Severity, likelihood and residual-risk ratings in HAZARD_REGISTER.md | Engineering proposals; to be confirmed or changed by the clinical and security reviewers | RD + clinical + security reviewers | Open |
 | AS-31 | Meaning of the `propose_recipe` AI tool named in CLAUDE.md | It selects approved recipe IDs from the candidate set; it does not create new recipes | Founder | Open |
 | AS-32 | Incident lead | The founder, holding all incident roles until a team exists; a backup contact is required before the private beta | Founder | Open |
+| AS-33 | Households per user | One household per user in the beta, enforced by `app.create_household`; a person in two households (for example shared custody) is out of scope until reviewed | Founder | Open |
+| AS-34 | Household view of another adult's screening | Household planning sees allergen restrictions but not medical restriction kinds (diagnoses); a declared kind reaches the eligibility gate as `OTHER_MEDICAL`, which is all rule E12 needs. Other adults see only that a person's answers keep planning off, never why | Founder + privacy counsel | Open |
+| AS-35 | Local demo policy snapshot | `policy-draft-2026-12-09`: no dependent age band supported (AS-19), reconfirmation interval unset (AS-20), no rule approved, static empty kill-switch list until the switch store exists. Households with children therefore always block, which is the intended fail-closed state | Engineering | Open |
+| AS-36 | Local stand-in sign-in | Development only: made-up demo people, an HMAC-signed httpOnly cookie, enabled only with `AUTH_PROVIDER=local_stub`, `SAFETY_MODE=non_production` and a 32+ character secret; deployed containers pin `AUTH_PROVIDER=supabase`. Replaced by Supabase Auth (M1-13) | Engineering | Open |
 
 ## Not verified (explicit)
 No clinical rule, source URL, dataset version, legal requirement or insurance coverage in this repository has been verified yet. Anything that reads otherwise is an error.
