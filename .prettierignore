@@ -4,3 +4,4 @@ CLAUDE.md
 packages/database/drizzle/
 .next/
 docker-compose.yml
+**/next-env.d.ts
