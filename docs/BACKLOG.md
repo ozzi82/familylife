@@ -237,6 +237,15 @@ Done (with tests): household creation with owner membership (M1-15 part), depend
 
 Not done: Supabase Auth (M1-13), MFA and rate limits (M1-14), invitations (M1-16), adult profile and preference editing (M1-17), IDOR sweep (M1-20), health profile and sharing (M1-22, M1-23, M1-28), seed command (M1-29), export and delete (M1-30, M1-31), the full two-adult onboarding e2e (M1-32, needs invitations), removal of members or children (needed for E7 change tracking).
 
+### 2026-12-10: partner invitations and Milestone 2 (safety engine, catalog, publication gate)
+
+Done (with tests, synthetic data only):
+- Partner invitations and removal of children and adults (M1-16; migration 0003).
+- Engine (pure): ingredient-graph resolver (M2-09), exclusion check (M2-10), allergen check with synthetic fixtures for every CLAUDE.md scenario (M2-11), unknown composition and every-component checks (M2-12), result combination, digest and `validatePlan` (M2-14, ADR-0009), kill-switch mapping and delivery recheck. Checks scheduled for Milestone 3 (instructions, food safety, nutrients, batch, adult energy, pediatric) block until built, so no real plan can pass yet.
+- Database (migration 0004): allergen tables with the nine IDs (M2-06), immutable ingredient versions and components with draft-only edits (M2-07), evidence plus reserved empty formulation and cross-contact tables (M2-08), rule registry tables (M2-13, not yet loaded), publication service with its own `publisher` login, currency check, idempotency and atomic insert (M2-15), interleaved-transaction concurrency (M2-16), invalidation triggers in the changing transaction (M2-17, job enqueue waits for deliveries), single delivery read path (M2-18), fail-closed wrapper with timeout and outage handling (M2-19), kill switches in the database read by the Family gate and the read path (M2-20), curator review with a different approver and audit, `safety_events`, `incident_records` (M2-22).
+
+Not done: units (M2-02), USDA verification and import (M2-03..M2-05, need primary-source verification first), revocation lookup and queued-delivery cancellation (M2-21, no queue yet), pipeline-layer candidate block (M2-23, no candidate retrieval yet), evidence reproduction (M2-24), CI path triggers (M2-25), loading rules from RULES.md, `recipe_review_records` and `release_approvals` (Milestone 3). All of it needs independent safety review (AS-24); a passing suite is not clinical validation.
+
 ## Ideas for after the MVP (not scheduled)
 
 - Family planner: shared family calendar for meals, chores and appointments, building on household task ownership.

@@ -537,6 +537,14 @@ Total: 71 reason codes. New codes are added, never renamed; a retired code stays
 
 Neutral messages say that the plan cannot be shown right now and what the user can do. They do not suggest an alternative recipe and do not reveal another member's private information.
 
+## 13a. Implementation notes (Milestone 2, 2026-12-10)
+
+- Engine: `packages/safety-engine` (`graph.ts`, `checks.ts`, `validation.ts`, `delivery.ts`). Types live in `packages/shared/src/validation.ts`.
+- Database: migration `0004_safety_catalog_and_publication.sql`; loader, publication service and read path in `packages/database` (`safety-catalog.ts`, `publication.ts`, `recommendations.ts`).
+- Profile versions and the diner set are bound through a per-household safety revision (ADR-0009). Publication locks that row; profile changes bump it and invalidate in the same transaction.
+- The publication service re-runs the engine; a caller cannot pass in a result.
+- Checks scheduled for Milestone 3 are present as blocking placeholders inside `validatePlan`.
+
 ## 14. Open items
 
 - Reconfirmation interval for screening (AS-20) and supported dependent age bands (AS-19).

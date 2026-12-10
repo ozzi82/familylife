@@ -9,6 +9,7 @@ services:
       DATABASE_OWNER_URL: ${DATABASE_OWNER_URL}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD}
       WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+      PUBLISHER_DB_PASSWORD: ${PUBLISHER_DB_PASSWORD:-}
     restart: 'no'
     exclude_from_hc: true
 
@@ -18,6 +19,7 @@ services:
       target: web
     environment:
       DATABASE_URL: ${DATABASE_URL}
+      PUBLISHER_DATABASE_URL: ${PUBLISHER_DATABASE_URL:-}
       SAFETY_MODE: non_production
       # Pinned: the local stand-in sign-in must never run in a deployed container.
       AUTH_PROVIDER: supabase

@@ -44,18 +44,59 @@ function adult(
   };
 }
 
-function evaluate(diners: DinerSafetyRow[], consent = true, lastChange: Date | null = SETUP) {
+// Mirrors the seeded draft policy row (migration 0004): fail-closed values, AS-19 and AS-20.
+const POLICY = {
+  version: 'policy-draft-2026-12-09',
+  supportedAgeBands: [],
+  reconfirmationIntervalDays: null,
+  ruleStatuses: {},
+};
+
+function evaluate(
+  diners: DinerSafetyRow[],
+  consent = true,
+  lastChange: Date | null = SETUP,
+  overrides: Partial<Parameters<typeof buildEligibilityInput>[0]> = {},
+) {
   return evaluateEligibility(
     buildEligibilityInput({
       householdId: HH,
       diners,
       lastChange,
       actingAdultConsentsCurrent: consent,
+      policy: POLICY,
+      killSwitches: { readable: true, active: [] },
       mode: 'non_production',
       now: NOW,
+      ...overrides,
     }),
   );
 }
+
+describe('policy and kill switches from the database (M2-20)', () => {
+  const both = () => [adult(ALEX, {}), adult(BLAIR, {})];
+
+  it('passes with the seeded policy and no active switch', () => {
+    expect(evaluate(both()).outcome).toBe('PASS');
+  });
+
+  it('an unreadable policy blocks', () => {
+    expect(evaluate(both(), true, SETUP, { policy: null }).reasonCodes).toContain(
+      'SYS_POLICY_VERSION_UNKNOWN',
+    );
+  });
+
+  it('an active or unreadable kill switch blocks', () => {
+    for (const killSwitches of [
+      { readable: false } as const,
+      { readable: true, active: ['meal_recommendation'] as const },
+    ]) {
+      expect(evaluate(both(), true, SETUP, { killSwitches }).reasonCodes).toContain(
+        'SYS_KILL_SWITCH_ACTIVE',
+      );
+    }
+  });
+});
 
 describe('household eligibility wiring', () => {
   it('passes for screened adults with no allergies and an acknowledged notice', () => {

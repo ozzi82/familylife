@@ -9,17 +9,14 @@ import type { DinerSafetyRow } from '@familylife/database';
 import type {
   EligibilityInput,
   EligibilityResult,
+  KillSwitchState,
   SafetyPolicySnapshot,
 } from '@familylife/safety-engine';
 import type { ReasonCode } from '@familylife/shared';
 
-/**
- * Policy snapshot for the local demo. Fail-closed values until reviews are done:
- * no dependent age band is supported (AS-19), the reconfirmation interval is TBD (AS-20),
- * and no rule is approved. Kill switches are a static empty list until the switch store exists.
- */
-export const DEMO_POLICY: SafetyPolicySnapshot = {
-  version: 'policy-draft-2026-12-09',
+/** Used when no current policy version can be read: the gate then blocks (SYS_POLICY_VERSION_UNKNOWN). */
+export const UNKNOWN_POLICY: SafetyPolicySnapshot = {
+  version: null,
   supportedAgeBands: [],
   reconfirmationIntervalDays: null,
   ruleStatuses: {},
@@ -33,6 +30,13 @@ export interface HouseholdEligibilityContext {
   diners: readonly DinerSafetyRow[];
   lastChange: Date | null;
   actingAdultConsentsCurrent: boolean;
+  /**
+   * Current policy from safety_policy_versions (the seeded draft has no supported dependent age
+   * band, AS-19, and no reconfirmation interval, AS-20). Null when none can be read.
+   */
+  policy: SafetyPolicySnapshot | null;
+  /** From the kill_switches table, read on every evaluation (M2-20). */
+  killSwitches: KillSwitchState;
   mode: 'production' | 'non_production';
   now: Date;
 }
@@ -69,8 +73,8 @@ export function buildEligibilityInput(ctx: HouseholdEligibilityContext): Eligibi
     feature: 'meal_recommendation',
     lastDinerSetOrRestrictionChangeAt: ctx.lastChange?.toISOString() ?? null,
     actingAdultConsentsCurrent: ctx.actingAdultConsentsCurrent,
-    policy: DEMO_POLICY,
-    killSwitches: { readable: true, active: [] },
+    policy: ctx.policy ?? UNKNOWN_POLICY,
+    killSwitches: ctx.killSwitches,
     mode: ctx.mode,
     now: ctx.now.toISOString(),
   };

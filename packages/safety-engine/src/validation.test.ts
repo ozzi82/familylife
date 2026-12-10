@@ -73,6 +73,7 @@ describe('canonicalJson', () => {
 function planInput(overrides: Partial<PlanValidationInput> = {}): PlanValidationInput {
   return {
     householdId: 'hh-synthetic',
+    householdSafetyRevision: 3,
     householdMemberIds: ['m-a', 'm-b'],
     diners: [diner('m-a'), diner('m-b')],
     meals: [
@@ -245,6 +246,7 @@ describe('computeInputDigest (T-SAF-033)', () => {
   it('changes when any bound input changes', () => {
     const variants: Partial<PlanValidationInput>[] = [
       { householdId: 'hh-other' },
+      { householdSafetyRevision: 4 },
       { householdMemberIds: ['m-a', 'm-b', 'm-c'] },
       { diners: [diner('m-a', { profileVersion: 'm-a-v2' } as never), diner('m-b')] },
       { meals: [{ ...base.meals[0]!, recipeVersionId: 'rv:hummus-bowl@2' }] },

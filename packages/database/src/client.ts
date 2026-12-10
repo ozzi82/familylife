@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import * as schema from './schema';
+import * as schema from './all-schema';
 
 export type Database = PostgresJsDatabase<typeof schema>;
 export type UserTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -32,10 +32,45 @@ export async function withUserTransaction<T>(
   claims: VerifiedClaims,
   fn: (tx: UserTransaction) => Promise<T>,
 ): Promise<T> {
+  return withRoleTransaction(db, 'app_user', claims, fn);
+}
+
+/**
+ * Run `fn` as the `publisher` role (publication service only, SAFETY_ENGINE §7). The claims are
+ * those of the authenticated adult who approved the plan; RLS limits the publisher to that
+ * adult's household. `db` must be the publication service's own connection.
+ */
+export async function withPublisherTransaction<T>(
+  db: Database,
+  claims: VerifiedClaims,
+  fn: (tx: UserTransaction) => Promise<T>,
+): Promise<T> {
+  return withRoleTransaction(db, 'publisher', claims, fn);
+}
+
+/** Run `fn` as the `curator` role (catalog review tooling; every write is audited). */
+export async function withCuratorTransaction<T>(
+  db: Database,
+  claims: VerifiedClaims,
+  fn: (tx: UserTransaction) => Promise<T>,
+): Promise<T> {
+  return withRoleTransaction(db, 'curator', claims, fn);
+}
+
+const RUNTIME_ROLES = ['app_user', 'publisher', 'curator'] as const;
+
+async function withRoleTransaction<T>(
+  db: Database,
+  role: (typeof RUNTIME_ROLES)[number],
+  claims: VerifiedClaims,
+  fn: (tx: UserTransaction) => Promise<T>,
+): Promise<T> {
   if (!/^[0-9a-f-]{36}$/i.test(claims.sub)) throw new Error('Invalid subject claim');
+  if (!RUNTIME_ROLES.includes(role)) throw new Error('Unknown role');
   return db.transaction(async (tx) => {
     await tx.execute(sql`select set_config('request.jwt.claims', ${JSON.stringify(claims)}, true)`);
-    await tx.execute(sql`set local role app_user`);
+    // Role names come from the fixed list above, never from input.
+    await tx.execute(sql.raw(`set local role ${role}`));
     return fn(tx);
   });
 }

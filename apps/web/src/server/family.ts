@@ -10,11 +10,13 @@ import {
   getHouseholdSafetyView,
   hasCurrentConsent,
   listOpenInvitations,
+  loadKillSwitchRows,
+  loadPolicySnapshot,
   withUserTransaction,
   type DinerSafetyRow,
   type OpenInvitation,
 } from '@familylife/database';
-import { evaluateEligibility } from '@familylife/safety-engine';
+import { evaluateEligibility, killSwitchStateFor } from '@familylife/safety-engine';
 import { readServerConfig } from './config';
 import { getDb } from './db';
 import {
@@ -64,6 +66,8 @@ export async function loadFamily(identity: SessionIdentity): Promise<FamilyView>
         diners,
         lastChange,
         actingAdultConsentsCurrent: noticeAcknowledged,
+        policy: await loadPolicySnapshot(tx),
+        killSwitches: killSwitchStateFor(await loadKillSwitchRows(tx), householdId),
         mode: config.safetyMode,
         now,
       }),

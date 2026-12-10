@@ -34,7 +34,8 @@ Browser tests: `pnpm test:e2e` builds the app and runs it on port 3100 against t
    using a generated password; delete the temp file afterwards.
 3. Write `.env.local` from `.env.example`: `DATABASE_OWNER_URL` (postgres superuser, local only),
    `DATABASE_URL` (familylife_app), `WORKER_DATABASE_URL` (familylife_worker), `APP_DB_PASSWORD`,
-   `WORKER_DB_PASSWORD` (generated, 32+ characters of `A-Za-z0-9_-`) and
+   `WORKER_DB_PASSWORD`, `PUBLISHER_DB_PASSWORD` (generated, 32+ characters of `A-Za-z0-9_-`),
+   `PUBLISHER_DATABASE_URL` (familylife_publisher) and
    `TEST_DATABASE_ADMIN_URL` (postgres superuser on the `postgres` database; the RLS suite creates
    and drops its own temporary database).
 4. `.\scripts\local.ps1 start`, create the `familylife_dev` database, then `.\scripts\local.ps1 deploy`.

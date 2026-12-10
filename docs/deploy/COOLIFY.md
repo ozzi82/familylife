@@ -29,6 +29,8 @@ Run this twice on your own machine and keep both results:
 | `WORKER_DB_PASSWORD` | Password 2 |
 | `DATABASE_URL` | Same host, port and database as the owner URL, but user `familylife_app` and password 1 |
 | `WORKER_DATABASE_URL` | Same, with user `familylife_worker` and password 2 |
+| `PUBLISHER_DB_PASSWORD` | Password 3 (optional until plans are published; without it `migrate` skips the publisher login and nothing can be published) |
+| `PUBLISHER_DATABASE_URL` | Same, with user `familylife_publisher` and password 3. Given to `web` only, never to the AI layer |
 
 4. Give the `web` service a domain (for example `staging.yourdomain.com`), port `3000`. Coolify issues the HTTPS certificate.
 5. Do not give `worker` or `migrate` a domain.

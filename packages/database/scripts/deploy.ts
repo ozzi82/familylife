@@ -14,8 +14,20 @@ const ownerUrl = process.env['DATABASE_OWNER_URL'];
 if (!ownerUrl) throw new Error('DATABASE_OWNER_URL is not set');
 
 const LOGIN_USERS = [
-  { name: 'familylife_app', passwordEnv: 'APP_DB_PASSWORD', roles: ['app_user'] },
-  { name: 'familylife_worker', passwordEnv: 'WORKER_DB_PASSWORD', roles: ['worker'] },
+  { name: 'familylife_app', passwordEnv: 'APP_DB_PASSWORD', roles: ['app_user'], optional: false },
+  {
+    name: 'familylife_worker',
+    passwordEnv: 'WORKER_DB_PASSWORD',
+    roles: ['worker'],
+    optional: false,
+  },
+  // Publication service only (ADR-0003, SAFETY_ENGINE §7). Never given to the AI layer.
+  {
+    name: 'familylife_publisher',
+    passwordEnv: 'PUBLISHER_DB_PASSWORD',
+    roles: ['publisher'],
+    optional: true,
+  },
 ] as const;
 
 // Passwords are interpolated into DDL (Postgres cannot bind them), so only a safe alphabet is accepted.
@@ -33,6 +45,11 @@ try {
   const { db } = dbRow;
   for (const user of LOGIN_USERS) {
     const password = process.env[user.passwordEnv];
+    if (!password && user.optional) {
+      // Fails closed: without this login nothing can be published.
+      console.info(`login user ${user.name} skipped (${user.passwordEnv} not set)`);
+      continue;
+    }
     if (!password || !SAFE_PASSWORD.test(password)) {
       throw new Error(`${user.passwordEnv} must be 32–128 characters of A–Z, a–z, 0–9, _ or -`);
     }

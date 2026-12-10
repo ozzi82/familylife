@@ -16,7 +16,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import * as schema from './schema';
+import * as schema from './all-schema';
 import { withUserTransaction, type Database, type UserTransaction } from './client';
 
 const adminUrl = process.env['TEST_DATABASE_ADMIN_URL'];

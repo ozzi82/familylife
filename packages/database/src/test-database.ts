@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
-import * as schema from './schema';
+import * as schema from './all-schema';
 import type { Database } from './client';
 
 export interface TestDatabase {
@@ -16,6 +16,8 @@ export interface TestDatabase {
   owner: postgres.Sql;
   /** Drizzle over the same connection; use with withUserTransaction to act as app_user. */
   db: Database;
+  /** Connection URL of the test database (superuser), for opening a second session. */
+  url: string;
   drop: () => Promise<void>;
 }
 
@@ -31,6 +33,7 @@ export async function createTestDatabase(adminUrl: string, prefix: string): Prom
   return {
     owner,
     db,
+    url: url.toString(),
     drop: async () => {
       await owner.end();
       await admin.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);

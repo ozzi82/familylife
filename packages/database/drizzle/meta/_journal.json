@@ -29,6 +29,13 @@
       "when": 1796909821426,
       "tag": "0003_household_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796910884619,
+      "tag": "0004_safety_catalog_and_publication",
+      "breakpoints": true
     }
   ]
 }

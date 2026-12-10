@@ -45,13 +45,17 @@ jobs:
         run: |
           app_pw=$(openssl rand -hex 24)
           worker_pw=$(openssl rand -hex 24)
+          publisher_pw=$(openssl rand -hex 24)
           session_secret=$(openssl rand -hex 32)
           echo "::add-mask::$app_pw"
           echo "::add-mask::$worker_pw"
+          echo "::add-mask::$publisher_pw"
           echo "::add-mask::$session_secret"
           {
             echo "APP_DB_PASSWORD=$app_pw"
             echo "WORKER_DB_PASSWORD=$worker_pw"
+            echo "PUBLISHER_DB_PASSWORD=$publisher_pw"
+            echo "PUBLISHER_DATABASE_URL=postgres://familylife_publisher:$publisher_pw@localhost:5432/familylife_test"
             echo "DATABASE_URL=postgres://familylife_app:$app_pw@localhost:5432/familylife_test"
             echo "LOCAL_AUTH_SECRET=$session_secret"
           } >> "$GITHUB_ENV"

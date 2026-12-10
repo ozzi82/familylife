@@ -115,6 +115,11 @@ export interface MealValidationInput {
 
 export interface PlanValidationInput {
   householdId: string;
+  /**
+   * Household safety revision the snapshot was read at. Bumped in the same transaction as any
+   * profile, diner-set, preference or consent change; publication rejects a mismatch (§7.2).
+   */
+  householdSafetyRevision: number;
   householdMemberIds: readonly string[];
   diners: readonly DinerSafetyProfile[];
   meals: readonly MealValidationInput[];
@@ -150,6 +155,7 @@ export function computeInputDigest(input: PlanValidationInput): string {
   return computeDigest({
     engineVersion: ENGINE_VERSION,
     householdId: input.householdId,
+    householdSafetyRevision: input.householdSafetyRevision,
     householdMemberIds: [...input.householdMemberIds].sort(),
     diners: [...input.diners].sort((a, b) => (a.memberId < b.memberId ? -1 : 1)),
     meals: input.meals,
