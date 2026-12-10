@@ -28,7 +28,12 @@ describe.skipIf(!adminUrl)('row-level security (ADR-0003)', () => {
   let db: Database;
 
   // Synthetic identities. auth_* are JWT subjects; others are row IDs.
-  const auth = { alex: randomUUID(), blair: randomUUID(), casey: randomUUID(), nobody: randomUUID() };
+  const auth = {
+    alex: randomUUID(),
+    blair: randomUUID(),
+    casey: randomUUID(),
+    nobody: randomUUID(),
+  };
   const ids = {
     users: { alex: randomUUID(), blair: randomUUID(), casey: randomUUID() },
     hh1: randomUUID(),
@@ -84,8 +89,20 @@ describe.skipIf(!adminUrl)('row-level security (ADR-0003)', () => {
   const as = <T>(sub: string, fn: (tx: UserTransaction) => Promise<T>) =>
     withUserTransaction(db, { sub }, fn);
   const count = async (tx: UserTransaction, table: string, where = 'true') => {
-    const rows = await tx.execute(sql.raw(`select count(*)::int as n from ${table} where ${where}`));
+    const rows = await tx.execute(
+      sql.raw(`select count(*)::int as n from ${table} where ${where}`),
+    );
     return (rows as unknown as { n: number }[])[0]!.n;
+  };
+  // Drizzle wraps driver errors ("Failed query: ..."); assert on the underlying Postgres error.
+  const rejectsWithDb = async (promise: Promise<unknown>, pattern: RegExp) => {
+    const error: unknown = await promise.then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(error, 'expected the database to refuse the statement').toBeInstanceOf(Error);
+    const cause = (error as Error & { cause?: unknown }).cause;
+    expect(cause instanceof Error ? cause.message : String(cause)).toMatch(pattern);
   };
 
   const TENANT_TABLES = [
@@ -115,8 +132,14 @@ describe.skipIf(!adminUrl)('row-level security (ADR-0003)', () => {
 
   it('a request without a known identity sees nothing', async () => {
     await as(auth.nobody, async (tx) => {
-      for (const table of [...TENANT_TABLES, 'users']) expect(await count(tx, table)).toBe(0);
+      for (const table of [...TENANT_TABLES, 'users']) {
+        if (table !== 'audit_events') expect(await count(tx, table)).toBe(0);
+      }
     });
+    await rejectsWithDb(
+      as(auth.nobody, (tx) => count(tx, 'audit_events')),
+      /permission denied/,
+    );
   });
 
   it('T-SEC-005 / T-ACC-018: the partner cannot read the other adult’s private health profile', async () => {
@@ -137,23 +160,25 @@ describe.skipIf(!adminUrl)('row-level security (ADR-0003)', () => {
   });
 
   it('M1-25: an adult cannot record a screening on behalf of another adult', async () => {
-    await expect(
+    await rejectsWithDb(
       as(auth.blair, (tx) =>
         tx.execute(sql`insert into safety_screenings
           (household_id, membership_id, version, completed, conflicting, allergy_status, confirmed_by_membership_id, confirmed_at)
           values (${ids.hh1}, ${ids.mAlex}, 2, true, false, 'NONE_REPORTED', ${ids.mBlair}, now())`),
       ),
-    ).rejects.toThrow(/row-level security/);
+      /row-level security/,
+    );
   });
 
   it('M1-25: only a guardian can record a dependent’s screening', async () => {
-    await expect(
+    await rejectsWithDb(
       as(auth.blair, (tx) =>
         tx.execute(sql`insert into safety_screenings
           (household_id, dependent_id, version, completed, conflicting, allergy_status, confirmed_by_membership_id, confirmed_at)
           values (${ids.hh1}, ${ids.dep}, 2, true, false, 'NONE_REPORTED', ${ids.mBlair}, now())`),
       ),
-    ).rejects.toThrow(/row-level security/);
+      /row-level security/,
+    );
     await as(auth.alex, (tx) =>
       tx.execute(sql`insert into safety_screenings
         (household_id, dependent_id, version, completed, conflicting, allergy_status, confirmed_by_membership_id, confirmed_at)
@@ -162,20 +187,25 @@ describe.skipIf(!adminUrl)('row-level security (ADR-0003)', () => {
   });
 
   it('an adult cannot write a health profile for someone else', async () => {
-    await expect(
+    await rejectsWithDb(
       as(auth.blair, (tx) =>
-        tx.execute(sql`insert into health_profiles (membership_id, version) values (${ids.mAlex}, 2)`),
+        tx.execute(
+          sql`insert into health_profiles (membership_id, version) values (${ids.mAlex}, 2)`,
+        ),
       ),
-    ).rejects.toThrow(/row-level security/);
+      /row-level security/,
+    );
   });
 
   it('screenings and health profiles are immutable for app_user (no UPDATE or DELETE)', async () => {
-    await expect(
+    await rejectsWithDb(
       as(auth.alex, (tx) => tx.execute(sql`update health_profiles set height_cm = 171`)),
-    ).rejects.toThrow(/permission denied/);
-    await expect(
+      /permission denied/,
+    );
+    await rejectsWithDb(
       as(auth.alex, (tx) => tx.execute(sql`delete from safety_screenings`)),
-    ).rejects.toThrow(/permission denied/);
+      /permission denied/,
+    );
   });
 
   it('T-SEC-019: audit events are append-only and unreadable by app_user', async () => {
@@ -183,27 +213,35 @@ describe.skipIf(!adminUrl)('row-level security (ADR-0003)', () => {
       tx.execute(sql`insert into audit_events (household_id, actor_user_id, action)
         values (${ids.hh1}, ${ids.users.alex}, 'test.synthetic')`),
     );
-    await as(auth.alex, async (tx) => {
-      expect(await count(tx, 'audit_events')).toBe(0);
-    });
-    await expect(
+    await rejectsWithDb(
+      as(auth.alex, (tx) => count(tx, 'audit_events')),
+      /permission denied for table audit_events/,
+    );
+    await rejectsWithDb(
       as(auth.alex, (tx) => tx.execute(sql`update audit_events set action = 'tampered'`)),
-    ).rejects.toThrow(/permission denied/);
-    await expect(
+      /permission denied/,
+    );
+    await rejectsWithDb(
       as(auth.alex, (tx) => tx.execute(sql`delete from audit_events`)),
-    ).rejects.toThrow(/permission denied/);
-    await expect(
+      /permission denied/,
+    );
+    await rejectsWithDb(
       as(auth.alex, (tx) =>
-        tx.execute(sql`insert into audit_events (actor_user_id, action) values (${ids.users.blair}, 'spoof')`),
+        tx.execute(
+          sql`insert into audit_events (actor_user_id, action) values (${ids.users.blair}, 'spoof')`,
+        ),
       ),
-    ).rejects.toThrow(/row-level security/);
+      /row-level security/,
+    );
   });
 
   it('only the household owner can change memberships', async () => {
     await as(auth.blair, async (tx) => {
       await tx.execute(sql`update memberships set role = 'owner' where id = ${ids.mBlair}`);
     });
-    const [row] = await client<{ role: string }[]>`select role from memberships where id = ${ids.mBlair}`;
+    const [row] = await client<
+      { role: string }[]
+    >`select role from memberships where id = ${ids.mBlair}`;
     expect(row?.role).toBe('adult');
   });
 
