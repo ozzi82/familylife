@@ -69,6 +69,37 @@ export const memberships = pgTable(
   (t) => [uniqueIndex('memberships_household_user').on(t.householdId, t.userId)],
 );
 
+/**
+ * Invitations to join a household as an adult (M1-16). Only a SHA-256 hash of the code is
+ * stored. Single use, expiring, revocable; the role is fixed to 'adult' so a code can never
+ * grant ownership. Created and accepted only through SECURITY DEFINER functions (0003).
+ */
+export const householdInvitations = pgTable(
+  'household_invitations',
+  {
+    id: id(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull().unique(),
+    role: membershipRole('role').notNull().default('adult'),
+    createdByMembershipId: uuid('created_by_membership_id')
+      .notNull()
+      .references(() => memberships.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    acceptedByUserId: uuid('accepted_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [
+    check('household_invitations_adult_only', sql`${t.role} = 'adult'`),
+    index('household_invitations_household').on(t.householdId),
+  ],
+);
+
 /** Dependents have no login: nickname, age band and preferences only (AS-07). */
 export const dependents = pgTable('dependents', {
   id: id(),

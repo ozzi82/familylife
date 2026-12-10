@@ -1,11 +1,24 @@
 import Link from 'next/link';
 import { AgeBand } from '@familylife/shared';
-import { acknowledgeNoticeAction, addChildAction, createHouseholdAction } from '@/server/actions';
+import {
+  acceptInvitationAction,
+  acknowledgeNoticeAction,
+  addChildAction,
+  createHouseholdAction,
+  removeChildAction,
+  removeMemberAction,
+  revokeInvitationAction,
+} from '@/server/actions';
 import { loadFamily, needsReconfirming } from '@/server/family';
 import { getSessionIdentity } from '@/server/session';
 import { DemoNotice } from '@/components/DemoNotice';
+import { InviteCreator } from '@/components/InviteCreator';
 
 const ERRORS: Record<string, string> = {
+  invitation_invalid:
+    'That invitation code did not work. It may be mistyped, used, cancelled or expired.',
+  sole_guardian:
+    'This adult is the only guardian of a child. Remove the child or add another guardian first.',
   household_form: 'Please give the household a name and acknowledge the notice.',
   already_in_household: 'You already belong to a household.',
   child_form: 'Please give the child a nickname and choose an age range.',
@@ -67,6 +80,25 @@ export default async function FamilyPage({
             <input type="checkbox" name="acknowledge" value="yes" required />I have read this notice
           </label>
           <button type="submit">Create household</button>
+        </form>
+
+        <h2>Or join a household</h2>
+        <form action={acceptInvitationAction} className="stack">
+          <label>
+            Invitation code
+            <input
+              name="code"
+              required
+              maxLength={64}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="XXXXX-XXXXX-XXXXX-XXXXX"
+            />
+          </label>
+          <button type="submit" className="secondary">
+            Join household
+          </button>
         </form>
       </section>
     );
@@ -159,11 +191,56 @@ export default async function FamilyPage({
                   {adult.screening ? 'Review my answers' : 'Answer safety questions'}
                 </Link>
               )}
+              {!isMe && view.role === 'owner' && (
+                <RemoveButton
+                  action={removeMemberAction}
+                  field="membershipId"
+                  id={adult.subjectId}
+                  label={`Remove ${adult.displayName}`}
+                  warning="They will lose access to this household. Everyone else will need to confirm their safety answers again."
+                />
+              )}
             </li>
           );
         })}
       </ul>
-      <p className="muted small">Inviting a partner or another adult comes next.</p>
+
+      {view.role === 'owner' ? (
+        <details className="card">
+          <summary>Invite another adult</summary>
+          <p className="muted small">
+            They sign in, choose “Join a household” and enter the code. They will answer their own
+            safety questions; you will not see their answers.
+          </p>
+          <InviteCreator />
+          {view.openInvitations.length > 0 && (
+            <>
+              <h3 className="small">Open invitations</h3>
+              <ul className="people">
+                {view.openInvitations.map((inv) => (
+                  <li key={inv.id}>
+                    <span className="small">
+                      Expires{' '}
+                      {inv.expiresAt.toLocaleString('en-US', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </span>
+                    <form action={revokeInvitationAction}>
+                      <input type="hidden" name="invitationId" value={inv.id} />
+                      <button type="submit" className="link">
+                        Cancel invitation
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </details>
+      ) : (
+        <p className="muted small">Only the household owner can invite adults.</p>
+      )}
 
       <h2>Children</h2>
       {children.length === 0 && <p className="muted">No children added.</p>}
@@ -187,6 +264,13 @@ export default async function FamilyPage({
                   {child.screening ? 'Review answers' : 'Answer safety questions'}
                 </Link>
               )}
+              <RemoveButton
+                action={removeChildAction}
+                field="dependentId"
+                id={child.subjectId}
+                label={`Remove ${child.displayName}`}
+                warning="Their profile and safety answers will be deleted. Everyone will need to confirm their safety answers again."
+              />
             </li>
           );
         })}
@@ -230,6 +314,34 @@ function ScreeningStatus({ answered, stale }: { answered: boolean; stale: boolea
       ? 'Answers need confirming again'
       : 'Safety questions answered';
   return <p className="muted small">{text}</p>;
+}
+
+/** A two-step remove: the confirm button is inside a disclosure, so one tap never deletes. */
+function RemoveButton({
+  action,
+  field,
+  id,
+  label,
+  warning,
+}: {
+  action: (formData: FormData) => Promise<void>;
+  field: string;
+  id: string;
+  label: string;
+  warning: string;
+}) {
+  return (
+    <details className="remove">
+      <summary className="small">{label}</summary>
+      <form action={action} className="stack">
+        <input type="hidden" name={field} value={id} />
+        <p className="small">{warning}</p>
+        <button type="submit" className="danger">
+          Yes, {label.charAt(0).toLowerCase() + label.slice(1)}
+        </button>
+      </form>
+    </details>
+  );
 }
 
 function ReasonList({ reasons }: { reasons: string[] }) {

@@ -251,3 +251,23 @@ summary {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
 }
+.code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.05em;
+  margin: 0.25rem 0;
+}
+details.remove {
+  flex-basis: 100%;
+}
+details.remove summary {
+  color: #8a1c1c;
+  min-height: 32px;
+}
+button.danger {
+  background: #8a1c1c;
+  border-color: #8a1c1c;
+}
+h3 {
+  margin: 1rem 0 0.5rem;
+}

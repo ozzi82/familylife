@@ -9,8 +9,10 @@ import {
   getHouseholdLastChange,
   getHouseholdSafetyView,
   hasCurrentConsent,
+  listOpenInvitations,
   withUserTransaction,
   type DinerSafetyRow,
+  type OpenInvitation,
 } from '@familylife/database';
 import { evaluateEligibility } from '@familylife/safety-engine';
 import { readServerConfig } from './config';
@@ -35,6 +37,8 @@ export type FamilyView =
       diners: DinerSafetyRow[];
       lastChange: Date | null;
       eligibility: EligibilitySummary;
+      /** Owner only; empty for other adults. */
+      openInvitations: OpenInvitation[];
     };
 
 export async function loadFamily(identity: SessionIdentity): Promise<FamilyView> {
@@ -53,6 +57,7 @@ export async function loadFamily(identity: SessionIdentity): Promise<FamilyView>
       DEMO_NOTICE.kind,
       DEMO_NOTICE.version,
     );
+    const openInvitations = role === 'owner' ? await listOpenInvitations(tx, householdId) : [];
     const result = evaluateEligibility(
       buildEligibilityInput({
         householdId,
@@ -73,6 +78,7 @@ export async function loadFamily(identity: SessionIdentity): Promise<FamilyView>
       diners,
       lastChange,
       eligibility: summarizeForViewer(result, diners, membershipId),
+      openInvitations,
     };
   });
 }

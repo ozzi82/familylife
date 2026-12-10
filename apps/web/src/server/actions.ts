@@ -6,13 +6,18 @@
  */
 import { randomInt, randomUUID } from 'node:crypto';
 import {
+  acceptInvitation,
   addDependent,
   createHousehold,
+  createInvitation,
   ensureCurrentUser,
   getCurrentUser,
   getHouseholdSafetyView,
   recordConsent,
   recordScreening,
+  removeDependent,
+  removeMember,
+  revokeInvitation,
   withUserTransaction,
   type AgeBandValue,
 } from '@familylife/database';
@@ -23,6 +28,7 @@ import { localStubAllowed, readServerConfig } from './config';
 import { getDb } from './db';
 import { DEMO_NOTICE } from './household-eligibility';
 import { DEMO_PEOPLE } from './local-session';
+import type { InvitationState } from './invitation-state';
 import { parseScreeningForm } from './screening-form';
 import { endSession, getSessionIdentity, startLocalSession, type SessionIdentity } from './session';
 
@@ -167,4 +173,85 @@ export async function saveScreeningAction(formData: FormData): Promise<void> {
     error = 'save_failed';
   }
   redirect(error ? `${back}?error=${error}` : '/family?saved=1');
+}
+
+/** Owner only (checked again in the database). Returns the code to show once. */
+export async function createInvitationAction(
+  _prev: InvitationState,
+  _formData: FormData,
+): Promise<InvitationState> {
+  const identity = await requireIdentity();
+  try {
+    const code = await withUserTransaction(getDb(), { sub: identity.sub }, async (tx) => {
+      const me = await getCurrentUser(tx);
+      if (!me?.membership) throw new Error('No household');
+      return createInvitation(tx, me.membership.householdId);
+    });
+    return { code, error: null };
+  } catch (e) {
+    return {
+      code: null,
+      error:
+        pgCode(e) === '54000'
+          ? 'You already have 5 open invitations. Cancel one first.'
+          : 'The invitation could not be created.',
+    };
+  }
+}
+
+export async function acceptInvitationAction(formData: FormData): Promise<void> {
+  const identity = await requireIdentity();
+  const code = z.string().max(64).safeParse(formData.get('code'));
+  if (!code.success) redirect('/family?error=invitation_invalid');
+  let error: string | null = null;
+  try {
+    await withUserTransaction(getDb(), { sub: identity.sub }, async (tx) => {
+      await ensureCurrentUser(tx, identity.name, true);
+      await acceptInvitation(tx, code.data);
+    });
+  } catch (e) {
+    error = pgCode(e) === '23505' ? 'already_in_household' : 'invitation_invalid';
+  }
+  redirect(error ? `/family?error=${error}` : '/family');
+}
+
+export async function revokeInvitationAction(formData: FormData): Promise<void> {
+  const identity = await requireIdentity();
+  const id = z.uuid().safeParse(formData.get('invitationId'));
+  if (!id.success) redirect('/family?error=save_failed');
+  let error: string | null = null;
+  try {
+    await withUserTransaction(getDb(), { sub: identity.sub }, (tx) =>
+      revokeInvitation(tx, id.data),
+    );
+  } catch {
+    error = 'save_failed';
+  }
+  redirect(error ? `/family?error=${error}` : '/family');
+}
+
+export async function removeChildAction(formData: FormData): Promise<void> {
+  const identity = await requireIdentity();
+  const id = z.uuid().safeParse(formData.get('dependentId'));
+  if (!id.success) redirect('/family?error=save_failed');
+  let error: string | null = null;
+  try {
+    await withUserTransaction(getDb(), { sub: identity.sub }, (tx) => removeDependent(tx, id.data));
+  } catch {
+    error = 'save_failed';
+  }
+  redirect(error ? `/family?error=${error}` : '/family');
+}
+
+export async function removeMemberAction(formData: FormData): Promise<void> {
+  const identity = await requireIdentity();
+  const id = z.uuid().safeParse(formData.get('membershipId'));
+  if (!id.success) redirect('/family?error=save_failed');
+  let error: string | null = null;
+  try {
+    await withUserTransaction(getDb(), { sub: identity.sub }, (tx) => removeMember(tx, id.data));
+  } catch (e) {
+    error = pgCode(e) === '23503' ? 'sole_guardian' : 'save_failed';
+  }
+  redirect(error ? `/family?error=${error}` : '/family');
 }

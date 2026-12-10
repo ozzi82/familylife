@@ -22,6 +22,13 @@
       "when": 1796900000000,
       "tag": "0002_household_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796909821426,
+      "tag": "0003_household_invitations",
+      "breakpoints": true
     }
   ]
 }

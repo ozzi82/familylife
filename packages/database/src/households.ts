@@ -304,3 +304,54 @@ export async function hasCurrentConsent(
   );
   return rows.length > 0;
 }
+
+export interface OpenInvitation {
+  id: string;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+/** Owner only. Returns the 20-character code; it is shown once and never stored in clear. */
+export async function createInvitation(tx: UserTransaction, householdId: string): Promise<string> {
+  const rows = rowsOf(
+    await tx.execute(sql`select app.create_invitation(${householdId}::uuid) as code`),
+  );
+  return String(rows[0]?.['code']);
+}
+
+/** Joins the household of a valid invitation; returns its household ID. */
+export async function acceptInvitation(tx: UserTransaction, code: string): Promise<string> {
+  const rows = rowsOf(await tx.execute(sql`select app.accept_invitation(${code}) as id`));
+  return String(rows[0]?.['id']);
+}
+
+export async function revokeInvitation(tx: UserTransaction, invitationId: string): Promise<void> {
+  await tx.execute(sql`select app.revoke_invitation(${invitationId}::uuid)`);
+}
+
+/** Open (not accepted, revoked or expired) invitations; visible to the owner only (RLS). */
+export async function listOpenInvitations(
+  tx: UserTransaction,
+  householdId: string,
+): Promise<OpenInvitation[]> {
+  const rows = rowsOf(
+    await tx.execute(sql`
+      select id, created_at, expires_at from household_invitations
+       where household_id = ${householdId}::uuid and accepted_at is null
+         and revoked_at is null and expires_at > now()
+       order by created_at`),
+  );
+  return rows.map((r) => ({
+    id: String(r['id']),
+    createdAt: new Date(r['created_at'] as string | Date),
+    expiresAt: new Date(r['expires_at'] as string | Date),
+  }));
+}
+
+export async function removeDependent(tx: UserTransaction, dependentId: string): Promise<void> {
+  await tx.execute(sql`select app.remove_dependent(${dependentId}::uuid)`);
+}
+
+export async function removeMember(tx: UserTransaction, membershipId: string): Promise<void> {
+  await tx.execute(sql`select app.remove_member(${membershipId}::uuid)`);
+}
